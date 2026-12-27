@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How Does a Display Work?</title>
+<style>
+  :root { --ink:#172033; --muted:#65718a; --blue:#5267e8; --paper:#f5f7fc; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font-family:Arial, sans-serif; color:var(--ink); background:var(--paper); line-height:1.6; }
+  header { position:sticky; top:0; z-index:5; background:#ffffffed; border-bottom:1px solid #e4e8f2; }
+  nav { max-width:1050px; margin:auto; padding:14px 22px; display:flex; justify-content:space-between; align-items:center; gap:15px; }
+  nav strong { letter-spacing:.3px; }
+  nav a { color:var(--muted); text-decoration:none; margin-left:15px; font-size:14px; }
+  nav a:hover { color:var(--blue); }
+  main { max-width:1000px; margin:auto; padding:35px 22px 70px; }
+  .hero { padding:55px 0 45px; display:grid; grid-template-columns:1.1fr .9fr; gap:30px; align-items:center; }
+  .eyebrow { color:var(--blue); font-weight:bold; text-transform:uppercase; font-size:12px; letter-spacing:2px; }
+  h1 { font-size:clamp(38px,6vw,65px); line-height:1.05; margin:12px 0 18px; letter-spacing:-2px; }
+  h2 { font-size:30px; line-height:1.2; margin:0 0 12px; }
+  h3 { margin:0 0 8px; }
+  p { color:var(--muted); }
+  .intro { max-width:580px; font-size:18px; }
+  .pill { display:inline-block; background:#e9edff; color:#4357ce; padding:7px 12px; border-radius:99px; font-size:13px; font-weight:bold; }
+  .visual, .panel { background:white; border:1px solid #e5e9f2; border-radius:22px; padding:22px; box-shadow:0 12px 35px #1b2a4a0c; }
+  .screen { background:#101a34; padding:15px; border-radius:15px; transform:rotate(2deg); }
+  .screen-grid { display:grid; grid-template-columns:repeat(12,1fr); gap:4px; }
+  .screen-grid span { aspect-ratio:1; border-radius:3px; background:hsl(calc(var(--i)*17),85%,58%); }
+  section { padding:38px 0; scroll-margin-top:75px; }
+  .section-head { max-width:680px; margin-bottom:22px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:stretch; }
+  .pixel-art { display:grid; grid-template-columns:repeat(8,1fr); gap:5px; max-width:300px; margin:12px auto; }
+  .pixel-art span { aspect-ratio:1; border-radius:5px; background:#5267e8; }
+  .pixel-art span:nth-child(3n) { background:#f4a340; }
+  .pixel-art span:nth-child(4n) { background:#20b8a4; }
+  .rgb-preview { height:125px; border-radius:15px; background:rgb(120,80,210); margin:14px 0; border:1px solid #dfe3ee; }
+  input[type=range] { width:100%; accent-color:var(--blue); }
+  .range-row { display:grid; grid-template-columns:25px 1fr 35px; gap:10px; align-items:center; margin:9px 0; }
+  .range-row label { font-weight:bold; }
+  .range-row output { text-align:right; font-variant-numeric:tabular-nums; }
+  .pixel-demo { display:flex; gap:15px; align-items:center; flex-wrap:wrap; }
+  .big-pixel { width:105px; height:105px; border-radius:15px; background:#ed4a62; border:8px solid #edf0f8; box-shadow:0 0 0 1px #dce2ef; }
+  button { border:0; border-radius:11px; padding:11px 16px; background:var(--blue); color:white; font-weight:bold; cursor:pointer; }
+  button:hover { filter:brightness(.94); }
+  .choice { display:block; width:100%; text-align:left; background:#f0f3fb; color:var(--ink); margin:9px 0; border:1px solid #e1e6f1; }
+  .choice:hover { background:#e8edff; border-color:#b9c5ff; }
+  .choice:disabled { cursor:default; opacity:1; }
+  .choice.correct { background:#e5f6ef; border-color:#8ed3b4; }
+  .choice.wrong { background:#fff0ef; border-color:#e6aaa5; }
+  .quiz-top { display:flex; justify-content:space-between; gap:12px; color:var(--muted); font-size:14px; margin-bottom:12px; }
+  .quiz-track { height:7px; background:#edf0f7; border-radius:20px; overflow:hidden; margin-bottom:22px; }
+  .quiz-track span { display:block; height:100%; width:0; background:var(--blue); transition:width .25s; }
+  #quiz-result { font-weight:bold; min-height:26px; }
+  #quiz-next { margin-top:8px; }
+  .photo-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:22px 0 8px; }
+  .photo-card { overflow:hidden; background:#fff; border:1px solid #e5e9f2; border-radius:18px; box-shadow:0 8px 24px #1b2a4a0a; }
+  .photo-card img { display:block; width:100%; height:190px; object-fit:cover; background:#e9edf5; }
+  .photo-card div { padding:12px 14px 14px; }
+  .photo-card strong { display:block; font-size:14px; }
+  .photo-card p { font-size:12px; margin:5px 0 0; }
+  .photo-card a, .credit a { color:var(--blue); }
+  .display-photo { width:100%; height:185px; object-fit:cover; border-radius:13px; margin:8px 0 10px; background:#edf0f7; }
+  .credit { font-size:11px; color:var(--muted); margin-top:8px; }
+  .note { background:#fff8e8; border:1px solid #f5e5bd; padding:13px 15px; border-radius:12px; color:#72541b; font-size:14px; }
+  footer { text-align:center; padding:25px; color:var(--muted); border-top:1px solid #e5e9f2; font-size:13px; }
+  @media(max-width:700px) {
+    .hero,.two,.photo-grid { grid-template-columns:1fr; }
+    .hero { padding-top:35px; }
+    nav { align-items:flex-start; flex-direction:column; }
+    nav a { margin:0 12px 0 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <nav>
+    <strong>DISPLAY LAB</strong>
+    <div>
+      <a href="#pixels">Pixels</a>
+      <a href="#rgb">RGB</a>
+      <a href="#quiz">Quiz</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="hero">
+    <div>
+      <span class="pill">A closer look at screen technology</span>
+      <div class="eyebrow" style="margin-top:20px">Technology, made visible</div>
+      <h1>How does a display work?</h1>
+      <p class="intro">Every screen we use, whether it is a phone, laptop or television, is made up of tiny parts working together. In this page, I will explain what pixels are, how screens make different colours and how LCD and OLED displays are different.</p>
+      <a href="#pixels"><button>Start exploring ↓</button></a>
+    </div>
+    <div class="visual">
+      <div class="screen"><div class="screen-grid" id="hero-grid"></div></div>
+      <p style="text-align:center;font-size:13px;margin-bottom:0">A colourful screen made from tiny squares</p>
+    </div>
+  </div>
+
+  <section id="pixels">
+    <div class="section-head">
+      <div class="eyebrow">01 / The tiny building blocks</div>
+      <h2>What are pixels?</h2>
+      <p>A pixel is the smallest dot of colour that makes up a digital image on a screen. The word comes from “picture element”. A screen has thousands or even millions of these tiny dots arranged in rows and columns. When we look at the screen from a normal distance, the dots blend together and form pictures, videos and text.</p>
+    </div>
+    <div class="photo-grid" aria-label="Real photographs of display pixels">
+      <article class="photo-card">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/RGB_LCD_Pixels.jpg" alt="Photograph of red, green and blue LCD subpixels" loading="lazy">
+        <div><strong>RGB pixels on an LCD</strong><p>A close-up photograph showing the tiny coloured parts that build each pixel.</p><p class="credit">Photo: Kevin Foo · <a href="https://commons.wikimedia.org/wiki/File:RGB_LCD_Pixels.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></p></div>
+      </article>
+      <article class="photo-card">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Nexus_one_screen_microscope.jpg" alt="Microscope photograph of an AMOLED smartphone screen" loading="lazy">
+        <div><strong>An AMOLED screen under a microscope</strong><p>The coloured subpixels are arranged in a pattern that is too small to see normally.</p><p class="credit">Photo: Matthew Rollings · <a href="https://commons.wikimedia.org/wiki/File:Nexus_one_screen_microscope.jpg" target="_blank" rel="noopener">CC BY 3.0</a></p></div>
+      </article>
+      <article class="photo-card">
+        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/WaterdropletLCD.JPG" alt="LCD pixels magnified through a water droplet" loading="lazy">
+        <div><strong>Pixels through a water droplet</strong><p>The droplet magnifies the screen and makes its RGB subpixels easier to see.</p><p class="credit">Photo: Jaaner · <a href="https://commons.wikimedia.org/wiki/File:WaterdropletLCD.JPG" target="_blank" rel="noopener">CC0</a></p></div>
+      </article>
+    </div>
+    <div class="two">
+      <div class="panel">
+        <h3>Zoom in</h3>
+        <div class="pixel-art" aria-label="A grid of coloured pixels" id="pixel-art"></div>
+        <p style="text-align:center;font-size:13px">If you zoom in far enough, an image starts to look like a grid of tiny coloured squares. Each square is a pixel.</p>
+      </div>
+      <div class="panel">
+        <h3>Try changing a pixel</h3>
+        <p>A screen can show many colours by changing the light from its pixels. Click the button and see how this pixel changes.</p>
+        <div class="pixel-demo">
+          <div class="big-pixel" id="single-pixel"></div>
+          <button id="pixel-button">Change pixel colour</button>
+        </div>
+        <p id="pixel-caption" aria-live="polite">Current colour: red</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="rgb">
+    <div class="section-head">
+      <div class="eyebrow">02 / Mixing light</div>
+      <h2>How are screen colours made?</h2>
+      <p>Most screens create colours by mixing red, green and blue light. This is called the RGB colour system. Each colour has a value from 0 to 255. Changing these values changes the final colour. For example, mixing red and green light makes yellow, while using all three colours at full strength makes white.</p>
+    </div>
+    <div class="two">
+      <div class="panel">
+        <h3>Mix the colours</h3>
+        <p>Move the sliders and watch the colour change.</p>
+        <div class="range-row"><label for="red">R</label><input id="red" type="range" min="0" max="255" value="120"><output id="red-value">120</output></div>
+        <div class="range-row"><label for="green">G</label><input id="green" type="range" min="0" max="255" value="80"><output id="green-value">80</output></div>
+        <div class="range-row"><label for="blue">B</label><input id="blue" type="range" min="0" max="255" value="210"><output id="blue-value">210</output></div>
+      </div>
+      <div class="panel">
+        <h3>Your colour</h3>
+        <div class="rgb-preview" id="rgb-preview"></div>
+        <p id="rgb-code">RGB(120, 80, 210)</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="technology">
+    <div class="section-head">
+      <div class="eyebrow">03 / Two display types</div>
+      <h2>LCD and OLED</h2>
+      <p>LCD and OLED are two common types of screen technology. They both show images, but they produce light in different ways. The main difference is how each screen lights up its pixels.</p>
+    </div>
+    <div class="two">
+      <div class="panel">
+        <h3>LCD</h3>
+        <img class="display-photo" src="https://commons.wikimedia.org/wiki/Special:FilePath/LCD_display.jpg" alt="A real LCD display panel viewed under a microscope" loading="lazy">
+        <p class="credit">Photograph: Sdk16420 · <a href="https://commons.wikimedia.org/wiki/File:LCD_display.jpg" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
+        <svg viewBox="0 0 300 130" role="img" aria-label="Simple layered LCD diagram" width="100%">
+          <rect x="12" y="10" width="276" height="24" rx="6" fill="#dce7ff"/>
+          <rect x="12" y="39" width="276" height="24" rx="6" fill="#9fb6ee"/>
+          <rect x="12" y="68" width="276" height="24" rx="6" fill="#c9d2e7"/>
+          <rect x="12" y="97" width="276" height="24" rx="6" fill="#5267e8"/>
+          <g fill="#263453" font-size="11"><text x="22" y="26">Layer 1</text><text x="22" y="55">Layer 2</text><text x="22" y="84">Layer 3</text><text x="22" y="113" fill="white">Layer 4</text></g>
+        </svg>
+        <p>An LCD screen uses a backlight to shine through layers of the display. Liquid crystals control how much light passes through each pixel, while colour filters help create the colours we see. Since the backlight is usually on behind the screen, black areas may still let a little light through.</p>
+      </div>
+      <div class="panel">
+        <h3>OLED</h3>
+        <img class="display-photo" src="https://commons.wikimedia.org/wiki/Special:FilePath/Nexus_one_screen_microscope.jpg" alt="Magnified photograph of an AMOLED display's subpixel pattern" loading="lazy">
+        <p class="credit">AMOLED microscope photo: Matthew Rollings · <a href="https://commons.wikimedia.org/wiki/File:Nexus_one_screen_microscope.jpg" target="_blank" rel="noopener">CC BY 3.0</a></p>
+        <svg viewBox="0 0 300 130" role="img" aria-label="Simple glowing OLED pixel diagram" width="100%">
+          <rect x="12" y="10" width="276" height="110" rx="12" fill="#111b36"/>
+          <circle cx="78" cy="65" r="23" fill="#ff536f"/><circle cx="150" cy="65" r="23" fill="#37d6b0"/><circle cx="222" cy="65" r="23" fill="#6485ff"/>
+          <circle cx="78" cy="65" r="12" fill="#ffd2d9"/><circle cx="150" cy="65" r="12" fill="#d0fff2"/><circle cx="222" cy="65" r="12" fill="#dce3ff"/>
+        </svg>
+        <p>OLED stands for Organic Light-Emitting Diode. Unlike LCD, an OLED screen does not need a separate backlight. Each pixel produces its own light, so it can switch off completely to show black. This can give OLED screens deep blacks and strong contrast.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="quiz">
+    <div class="section-head">
+      <div class="eyebrow">04 / Check what you discovered</div>
+      <h2>Quick quiz</h2>
+      <p>There are 15 questions in this quiz. Choose an answer, read the explanation and see how many you can get right.</p>
+    </div>
+    <div class="panel" id="quiz-panel">
+      <div class="quiz-top"><span id="quiz-count">Question 1 of 15</span><span id="quiz-score">Score: 0</span></div>
+      <div class="quiz-track"><span id="quiz-progress"></span></div>
+      <h3 id="quiz-question">What does RGB stand for?</h3>
+      <div id="quiz-options">
+        <button class="choice" type="button">Red, Green and Blue</button>
+        <button class="choice" type="button">Really Great Brightness</button>
+        <button class="choice" type="button">Red, Gold and Black</button>
+        <button class="choice" type="button">Rows, Grids and Blocks</button>
+      </div>
+      <p id="quiz-result" aria-live="polite"></p>
+      <button id="quiz-next" type="button" hidden>Next question</button>
+    </div>
+  </section>
+
+  
+</main>
+<footer>DISPLAY LAB · Understanding the screens we use every day</footer>
+
+<script>
+  const heroGrid = document.getElementById("hero-grid");
+  for (let i = 0; i < 48; i++) {
+    const square = document.createElement("span");
+    square.style.setProperty("--i", i);
+    heroGrid.appendChild(square);
+  }
+
+  const pixelArt = document.getElementById("pixel-art");
+  for (let i = 0; i < 64; i++) {
+    pixelArt.appendChild(document.createElement("span"));
+  }
+
+  const pixelColours = ["#ed4a62", "#5267e8", "#20b8a4", "#f4a340"];
+  let pixelIndex = 0;
+  document.getElementById("pixel-button").addEventListener("click", function () {
+    pixelIndex = (pixelIndex + 1) % pixelColours.length;
+    document.getElementById("single-pixel").style.background = pixelColours[pixelIndex];
+    document.getElementById("pixel-caption").textContent = "Pixel colour changed.";
+  });
+
+  function updateRGB() {
+    const r = document.getElementById("red").value;
+    const g = document.getElementById("green").value;
+    const b = document.getElementById("blue").value;
+    document.getElementById("red-value").textContent = r;
+    document.getElementById("green-value").textContent = g;
+    document.getElementById("blue-value").textContent = b;
+    document.getElementById("rgb-preview").style.background = `rgb(${r}, ${g}, ${b})`;
+    document.getElementById("rgb-code").textContent = `RGB(${r}, ${g}, ${b})`;
+  }
+
+  document.querySelectorAll('input[type="range"]').forEach(function (slider) {
+    slider.addEventListener("input", updateRGB);
+  });
+  updateRGB();
+
+  const questions = [
+    { question: "What does RGB stand for?", answers: ["Red, Green and Blue", "Really Great Brightness", "Red, Gold and Black", "Rows, Grids and Blocks"], correct: 0, detail: "RGB is short for red, green and blue, the three colours of light used to make many screen colours." },
+    { question: "What is a pixel?", answers: ["A type of battery", "A tiny part of a digital image", "A screen's speaker", "A connection cable"], correct: 1, detail: "A pixel is one of the tiny picture elements that make up an image on a digital display." },
+    { question: "What happens when red and green light are mixed?", answers: ["Purple", "Black", "Yellow", "White"], correct: 2, detail: "When red and green light overlap, they produce yellow light." },
+    { question: "Which display uses a separate backlight?", answers: ["OLED", "LCD", "Both always do", "Neither does"], correct: 1, detail: "An LCD uses a backlight. Liquid crystals control how much of that light passes through." },
+    { question: "Why can an OLED screen show deep black?", answers: ["It adds extra blue light", "It uses a brighter backlight", "Its pixels can switch off", "It removes the colour filters"], correct: 2, detail: "OLED pixels make their own light, so a pixel can turn off completely when black is needed." },
+    { question: "What colour do you get when red, green and blue light are all at full strength?", answers: ["White", "Brown", "Dark grey", "Orange"], correct: 0, detail: "At full strength, red, green and blue light combine to make white." },
+    { question: "What is the full form of the word pixel?", answers: ["Picture element", "Picture extra light", "Pixel extension", "Picture example"], correct: 0, detail: "Pixel comes from the words picture element." },
+    { question: "What is the usual value range for each RGB colour channel in this activity?", answers: ["1 to 10", "0 to 100", "0 to 255", "100 to 500"], correct: 2, detail: "Each channel can have a value from 0 to 255, giving many possible combinations." },
+    { question: "Which combination of light makes cyan?", answers: ["Red and green", "Green and blue", "Red and blue", "All three at full strength"], correct: 1, detail: "Green light mixed with blue light makes cyan." },
+    { question: "Which combination of light makes magenta?", answers: ["Red and blue", "Red and green", "Green and blue", "Only green"], correct: 0, detail: "Red and blue light combine to make magenta." },
+    { question: "What happens when all three RGB light values are set to zero?", answers: ["White appears", "Black appears", "Yellow appears", "The screen becomes brighter"], correct: 1, detail: "With no red, green or blue light being emitted, the result is black." },
+    { question: "What do colour filters do in a typical LCD?", answers: ["Create sound", "Help produce the colours we see", "Store files", "Cool the screen"], correct: 1, detail: "Colour filters allow different parts of the light to create red, green and blue components." },
+    { question: "What controls how much backlight passes through an LCD pixel?", answers: ["Liquid crystals", "The speakers", "The battery", "The camera"], correct: 0, detail: "Liquid crystals change how light passes through the display layers." },
+    { question: "Which statement about OLED pixels is correct?", answers: ["They need one shared backlight", "They produce their own light", "They only show blue", "They cannot show black"], correct: 1, detail: "Each OLED pixel produces its own light instead of relying on a separate backlight." },
+    { question: "Why do individual pixels usually look like a smooth picture from a normal viewing distance?", answers: ["They disappear", "Our eyes blend the tiny details together", "The screen hides every colour", "The pixels move around"], correct: 1, detail: "From a normal distance, the tiny pixels blend together in our vision and form a continuous image." }
+  ];
+
+  let questionIndex = 0;
+  let score = 0;
+  let answered = false;
+  let quizFinished = false;
+  const questionText = document.getElementById("quiz-question");
+  const optionsBox = document.getElementById("quiz-options");
+  const resultText = document.getElementById("quiz-result");
+  const nextButton = document.getElementById("quiz-next");
+
+  function showQuestion() {
+    const item = questions[questionIndex];
+    answered = false;
+    questionText.textContent = item.question;
+    document.getElementById("quiz-count").textContent = `Question ${questionIndex + 1} of ${questions.length}`;
+    document.getElementById("quiz-score").textContent = `Score: ${score}`;
+    document.getElementById("quiz-progress").style.width = `${(questionIndex / questions.length) * 100}%`;
+    resultText.textContent = "";
+    nextButton.hidden = true;
+    nextButton.textContent = questionIndex === questions.length - 1 ? "See results" : "Next question";
+    optionsBox.innerHTML = "";
+
+    item.answers.forEach(function (answer, index) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "choice";
+      button.textContent = answer;
+      button.addEventListener("click", function () {
+        if (answered) return;
+        answered = true;
+        const isCorrect = index === item.correct;
+        if (isCorrect) score++;
+        button.classList.add(isCorrect ? "correct" : "wrong");
+        Array.from(optionsBox.children).forEach(function (option, optionIndex) {
+          option.disabled = true;
+          if (optionIndex === item.correct) option.classList.add("correct");
+        });
+        resultText.textContent = (isCorrect ? "That's right! " : "Not quite. ") + item.detail;
+        resultText.style.color = isCorrect ? "#16845f" : "#65718a";
+        document.getElementById("quiz-score").textContent = `Score: ${score}`;
+        nextButton.hidden = false;
+      });
+      optionsBox.appendChild(button);
+    });
+  }
+
+  nextButton.addEventListener("click", function () {
+    if (quizFinished) {
+      questionIndex = 0;
+      score = 0;
+      quizFinished = false;
+      showQuestion();
+      return;
+    }
+    if (questionIndex < questions.length - 1) {
+      questionIndex++;
+      showQuestion();
+      return;
+    }
+    quizFinished = true;
+    document.getElementById("quiz-progress").style.width = "100%";
+    document.getElementById("quiz-count").textContent = "Quiz complete";
+    questionText.textContent = `You scored ${score} out of ${questions.length}.`;
+    optionsBox.innerHTML = "";
+    resultText.textContent = score === questions.length
+      ? "Excellent work. You got every question right!"
+      : "Good effort. Have another look through the page and try again.";
+    nextButton.textContent = "Try again";
+  });
+
+  showQuestion();
+</script>
+</body>
+</html>
